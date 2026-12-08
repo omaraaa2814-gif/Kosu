@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OEE KOSU" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>OEE KOSU | Production Tracker</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            gh: {
+              bg: '#0d1117',
+              canvas: '#161b22',
+              subtle: '#21262d',
+              border: '#30363d',
+              text: '#c9d1d9',
+              muted: '#8b949e',
+              green: '#238636',
+              greenHover: '#2ea043',
+              accent: '#58a6ff',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes suaves para scrollbars y inputs numéricos */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.5;
+    }
+    .gh-tab-active {
+      border-bottom: 2px solid #f78166;
+      font-weight: 600;
+    }
+    .dark .gh-tab-active {
+      color: #f0f6fc;
+    }
+    html:not(.dark) .gh-tab-active {
+      color: #1f2328;
+    }
+
+    /* Mobile-first / iPhone layout */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    img, canvas, svg, video { max-width: 100%; }
+    input, button, select, textarea { max-width: 100%; }
+    input[type="number"] { font-size: 16px; }
+    .mobile-hour-list { display: none; }
+    .mobile-hour-card {
+      min-width: 0; width: 100%; overflow: hidden;
+      border: 1px solid #30363d; border-radius: 16px;
+      background: #161b22; padding: 14px; margin-bottom: 12px;
+      box-shadow: 0 5px 18px rgba(0,0,0,.10);
+    }
+    html:not(.dark) .mobile-hour-card { background: #fff; border-color: #d0d7de; }
+    .mobile-hour-top { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .mobile-hour-input {
+      width:100%; min-width:0; height:54px; font-size:25px !important;
+      font-weight:800; text-align:center; border-radius:12px;
+      border:1px solid #58a6ff; background:#0d1117; color:#f0f6fc;
+      font-family:'JetBrains Mono',monospace; outline:none;
+    }
+    html:not(.dark) .mobile-hour-input { background:#f6f8fa; color:#1f2328; }
+    .mobile-hour-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .mobile-hour-metric { min-width:0; padding:10px; border-radius:10px; background:rgba(139,148,158,.10); }
+    .mobile-hour-metric strong { display:block; font:700 18px 'JetBrains Mono',monospace; overflow-wrap:anywhere; }
+    .mobile-hour-metric span { display:block; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:#8b949e; margin-bottom:4px; }
+    .mobile-hour-note { width:100%; min-width:0; border-radius:9px; border:1px solid #30363d; padding:10px; background:transparent; color:inherit; font-size:14px; }
+    .mobile-hour-actions { display:grid; grid-template-columns:52px minmax(0,1fr) 52px; gap:8px; }
+    .mobile-stepper { height:48px; border:1px solid #30363d; border-radius:10px; font-size:22px; font-weight:700; background:rgba(139,148,158,.12); color:inherit; }
+    .mobile-total-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .mobile-total-strip > div { min-width:0; padding:12px; border-radius:12px; background:rgba(35,134,54,.12); }
+    .mobile-total-strip strong { display:block; font:700 20px 'JetBrains Mono',monospace; overflow-wrap:anywhere; }
+    @media (max-width: 767px) {
+      body { font-size:14px; }
+      header > div { padding-left:12px !important; padding-right:12px !important; }
+      header .max-w-7xl { max-width:100%; }
+      header .flex.items-center.flex-wrap.gap-2 { min-width:0; }
+      header .flex.items-center.flex-wrap.gap-2 > span { overflow-wrap:anywhere; }
+      header .flex.items-center.flex-wrap.gap-2 + .flex { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+      header .flex.items-center.flex-wrap.gap-2 + .flex button { justify-content:center; min-width:0; padding:10px 6px; }
+      header .flex.items-center.flex-wrap.gap-2 + .flex button:last-child { grid-column:span 2; }
+      nav[aria-label="Navegación"] { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px !important; overflow:visible !important; }
+      nav[aria-label="Navegación"] .tab-btn { justify-content:center; min-width:0; padding:10px 2px !important; white-space:normal !important; font-size:10px !important; }
+      nav[aria-label="Navegación"] .tab-btn svg { display:none; }
+      nav[aria-label="Navegación"] .tab-btn span { text-align:center; }
+      main.max-w-7xl { padding:14px 12px 24px !important; }
+      #tab-registro > div:first-child .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #tab-registro > div:first-child .grid > div:last-child { grid-column:span 2; }
+      #tab-registro .grid.grid-cols-1.sm\\:grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+      #tab-registro .grid.grid-cols-1.sm\\:grid-cols-2 > div { min-width:0; padding:12px; }
+      #tab-registro .grid.grid-cols-1.sm\\:grid-cols-2 span { overflow-wrap:anywhere; }
+      #contributionGraph { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+      #contributionGraph > div { min-width:0; padding:7px 3px; }
+      .desktop-hour-table { display:none !important; }
+      .mobile-hour-list { display:block; }
+      #tab-registro .rounded-lg { min-width:0; }
+      #tab-registro .flex.items-center.justify-between.flex-wrap { align-items:flex-start; }
+      #tab-registro canvas { max-width:100% !important; }
+      .tab-panel { min-width:0; width:100%; }
+    }
+
+  </style>
+</head>
+<body class="bg-[#f6f8fa] text-[#1f2328] dark:bg-[#0d1117] dark:text-[#c9d1d9] font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ==================== CABECERA ESTILO GITHUB ==================== -->
+  <header class="bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3">
+      <!-- Fila superior: Breadcrumb + Acciones -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3">
+        <!-- Breadcrumb del repositorio -->
+        <div class="flex items-center flex-wrap gap-2">
+          <!-- Ícono Repo GitHub -->
+          <svg class="w-5 h-5 text-[#656d76] dark:text-[#8b949e] shrink-0" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"></path>
+          </svg>
+          <span class="text-[#0969da] dark:text-[#58a6ff] text-base sm:text-lg hover:underline cursor-pointer">planta-automotriz</span>
+          <span class="text-[#656d76] dark:text-[#8b949e]">/</span>
+          <span class="text-[#0969da] dark:text-[#58a6ff] text-base sm:text-lg font-semibold hover:underline cursor-pointer">oee-kosu-tracker</span>
+          <span class="ml-1 px-2 py-0.5 text-xs font-medium rounded-full border border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]">
+            Turno 10:00 - 6:30
+          </span>
+        </div>
+
+        <!-- Botones de acción rápida -->
+        <div class="flex items-center flex-wrap gap-2">
+          <!-- Alternar Tema -->
+          <button id="btnTheme" title="Cambiar modo oscuro/claro" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            <svg id="iconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5"></circle>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+            </svg>
+            <svg id="iconMoon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="hidden sm:inline" id="themeLabel">Claro</span>
+          </button>
+
+          <button id="btnLoadExample" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            <span>Cargar ejemplo</span>
+          </button>
+
+          <button id="btnClear" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] text-red-600 dark:text-red-400 transition">
+            <span>Limpiar</span>
+          </button>
+
+          <button id="btnExportCSV" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14Z"></path>
+              <path d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.969a.749.749 0 1 1 1.06 1.06l-3.25 3.25a.749.749 0 0 1-1.06 0L4.22 6.78a.749.749 0 1 1 1.06-1.06l1.97 1.969Z"></path>
+            </svg>
+            <span>Exportar CSV</span>
+          </button>
+
+          <button id="btnSaveCommit" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#1f883d] hover:bg-[#1a7f37] dark:bg-[#238636] dark:hover:bg-[#2ea043] text-white border border-[rgba(27,31,36,0.15)] dark:border-[rgba(240,246,252,0.1)] shadow-sm transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"></path>
+            </svg>
+            <span>Guardar turno (Commit)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de pestañas (Tabs) estilo GitHub -->
+      <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar -mb-px" aria-label="Navegación">
+        <button data-tab="registro" class="tab-btn gh-tab-active inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25ZM6.5 6.5v8h7.75a.25.25 0 0 0 .25-.25V6.5Zm8-1.5V1.75a.25.25 0 0 0-.25-.25H6.5V5Zm-13 1.5v7.75c0 .138.112.25.25.25H5v-8ZM5 5V1.5H1.75a.25.25 0 0 0-.25.25V5Z"></path>
+          </svg>
+          <span>Registro de Turno</span>
+        </button>
+
+        <button data-tab="historial" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"></path>
+          </svg>
+          <span>Historial (Commits)</span>
+          <span id="commitsBadge" class="px-1.5 py-0.5 text-xs font-mono rounded-full bg-[#afb8c1]/30 dark:bg-[#6e7681]/40 text-[#1f2328] dark:text-[#c9d1d9]">0</span>
+        </button>
+
+        <button data-tab="graficas" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M1.5 1.75V13.5h13.75a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1-.75-.75V1.75a.75.75 0 0 1 1.5 0Zm14.28 2.53-5.25 5.25a.75.75 0 0 1-1.06 0L7 7.06 4.28 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.25-3.25a.75.75 0 0 1 1.06 0L10 7.94l4.72-4.72a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"></path>
+          </svg>
+          <span>Gráficas</span>
+        </button>
+
+        <button data-tab="configuracion" class="tab-btn inline-flex items-center gap-2 px-3 py-2.5 text-sm whitespace-nowrap text-[#656d76] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] transition">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.038.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.137.146l-.289 1.105c-.147.561-.549.967-.998 1.189-.173.086-.34.183-.5.29-.417.278-.97.423-1.529.27l-1.103-.303c-.109-.03-.175.016-.195.045-.22.312-.412.644-.573.99-.014.031-.021.11.059.19l.815.806c.411.406.562.957.53 1.456a4.709 4.709 0 0 0 0 .582c.032.499-.119 1.05-.53 1.456l-.815.806c-.081.08-.073.159-.059.19.162.346.353.677.573.989.02.03.085.076.195.046l1.102-.303c.56-.153 1.113-.008 1.53.27.161.107.328.204.501.29.447.222.85.629.997 1.189l.289 1.105c.029.109.101.143.137.146a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.137-.146l.289-1.105c.147-.561.549-.967.998-1.189.173-.086.34-.183.5-.29.417-.278.97-.423 1.529-.27l1.103.303c.109.029.175-.016.195-.045.22-.313.411-.644.573-.99.014-.031.021-.11-.059-.19l-.815-.806c-.411-.406-.562-.957-.53-1.456a4.709 4.709 0 0 0 0-.582c-.032-.499.119-1.05.53-1.456l.815-.806c.081-.08.073-.159.059-.19a6.464 6.464 0 0 0-.573-.989c-.02-.03-.085-.076-.195-.046l-1.102.303c-.56.153-1.113.008-1.53-.27a4.44 4.44 0 0 0-.501-.29c-.447-.222-.85-.629-.997-1.189l-.289-1.105c-.029-.11-.101-.143-.137-.146a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z"></path>
+          </svg>
+          <span>Configuración</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- ==================== PESTAÑA 1: REGISTRO DE TURNO ==================== -->
+    <section id="tab-registro" class="tab-panel space-y-5">
+
+      <!-- Barra de parámetros editables en línea -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="paramFecha" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Fecha</label>
+            <input id="paramFecha" type="date" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div>
+            <label for="paramModelo" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Modelo / No. Parte</label>
+            <input id="paramModelo" type="text" value="1100" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div>
+            <label for="paramKosuStd" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">KOSU Estándar (s/pz)</label>
+            <input id="paramKosuStd" type="number" step="0.01" min="0.1" value="16.54" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div>
+            <label for="paramOperadores" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Operadores base</label>
+            <input id="paramOperadores" type="number" step="1" min="1" value="1" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="paramMetaOee" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">Meta OEE Clase Mundial (%)</label>
+            <input id="paramMetaOee" type="number" step="1" min="1" max="100" value="85" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas KPI Superiores -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Piezas Buenas -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">Piezas Buenas Acumuladas</span>
+            <span id="kpiHorasCapturadas" class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">0/9 hrs</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiPiezas" class="text-2xl sm:text-3xl font-bold font-mono">0</span>
+            <span id="kpiMetaTotal" class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">/ 1,651 meta</span>
+          </div>
+          <div class="mt-3">
+            <div class="w-full bg-[#e5e7eb] dark:bg-[#21262d] h-1.5 rounded-full overflow-hidden">
+              <div id="kpiAvanceBar" class="bg-[#238636] h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="kpiAvanceText" class="text-xs font-mono text-[#656d76] dark:text-[#8b949e] mt-1">0.0% de la meta total del turno</p>
+          </div>
+        </div>
+
+        <!-- KPI 2: OEE Acumulado -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">OEE Acumulado (al momento)</span>
+            <span id="kpiOeePill" class="px-2 py-0.5 text-xs font-medium rounded-full bg-[#afb8c1]/30 dark:bg-[#30363d] text-[#656d76] dark:text-[#8b949e]">Sin datos</span>
+          </div>
+          <div class="mt-2">
+            <span id="kpiOee" class="text-2xl sm:text-3xl font-bold font-mono">--%</span>
+          </div>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e] mt-2">Calculado solo sobre horas capturadas</p>
+        </div>
+
+        <!-- KPI 3: KOSU Real Acumulado -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">KOSU Real Acumulado</span>
+            <span id="kpiKosuDiff" class="text-xs font-mono font-semibold text-[#656d76] dark:text-[#8b949e]">-- s</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpiKosu" class="text-2xl sm:text-3xl font-bold font-mono">--</span>
+            <span class="text-xs font-mono text-[#656d76] dark:text-[#8b949e]">s/pieza</span>
+          </div>
+          <p id="kpiKosuRef" class="text-xs font-mono text-[#656d76] dark:text-[#8b949e] mt-2">Estándar: 16.54 s/pieza</p>
+        </div>
+
+        <!-- KPI 4: Estatus del Turno -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[#656d76] dark:text-[#8b949e]">Estatus del Turno</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#8b949e]" id="kpiStatusDot"></span>
+          </div>
+          <div class="mt-2">
+            <span id="kpiStatusLabel" class="text-xl sm:text-2xl font-bold">En espera</span>
+          </div>
+          <p id="kpiStatusSub" class="text-xs text-[#656d76] dark:text-[#8b949e] mt-2">Ingresa piezas para evaluar</p>
+        </div>
+      </div>
+
+      <!-- Mapa visual estilo Contribution Graph de GitHub -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold flex items-center gap-2">
+            <span>Actividad del Turno por Hora</span>
+            <span class="text-xs font-normal text-[#656d76] dark:text-[#8b949e]">(Contribution Graph)</span>
+          </h2>
+          <!-- Leyenda -->
+          <div class="flex items-center gap-2 text-xs text-[#656d76] dark:text-[#8b949e]">
+            <span>Sin captura</span>
+            <span class="w-3 h-3 rounded-sm bg-[#ebedf0] dark:bg-[#21262d] border border-[#d0d7de] dark:border-[#30363d]"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#cf222e] dark:bg-[#da3633]" title="<65% Inaceptable"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#d29922] dark:bg-[#d29922]" title="65-74.9% Regular"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#2da44e] dark:bg-[#238636]" title="75-84.9% Aceptable"></span>
+            <span class="w-3 h-3 rounded-sm bg-[#1a7f37] dark:bg-[#39d353]" title=">=85% Clase Mundial"></span>
+            <span>Clase Mundial</span>
+          </div>
+        </div>
+        <div id="contributionGraph" class="grid grid-cols-3 sm:grid-cols-9 gap-2">
+          <!-- Generado dinámicamente -->
+        </div>
+      </div>
+
+      <div id="mobileHourlyCards" class="mobile-hour-list" aria-label="Captura de producción por hora"></div>
+
+      <!-- Tabla Interactiva de Captura Hora por Hora -->
+      <div class="desktop-hour-table bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold">Captura Hora por Hora</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-[#ddf4ff] dark:bg-[#1f6feb]/20 text-[#0969da] dark:text-[#58a6ff]">55 min descanso · 455 min efectivos</span>
+          </div>
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Solo captura las <strong>Piezas Buenas</strong>; todo se calcula al instante</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#f6f8fa] dark:bg-[#0d1117]/60 border-b border-[#d0d7de] dark:border-[#30363d] text-xs font-semibold text-[#656d76] dark:text-[#8b949e] uppercase tracking-wider">
+                <th class="py-2.5 px-3 whitespace-nowrap">Horario</th>
+                <th class="py-2.5 px-2 text-center whitespace-nowrap">Descanso</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">Seg-Hombre</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">Meta 100%</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Piezas Buenas</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">Brecha</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">KOSU Real</th>
+                <th class="py-2.5 px-2 text-right whitespace-nowrap">OEE (%)</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Nivel</th>
+                <th class="py-2.5 px-3 whitespace-nowrap">Nota / Paro</th>
+              </tr>
+            </thead>
+            <tbody id="hourlyTableBody" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]">
+              <!-- Filas generadas dinámicamente -->
+            </tbody>
+            <tfoot id="hourlyTableFoot" class="bg-[#f6f8fa] dark:bg-[#0d1117]/80 border-t-2 border-[#d0d7de] dark:border-[#30363d] font-semibold">
+              <!-- Fila de totales generada dinámicamente -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: HISTORIAL (COMMITS) ==================== -->
+    <section id="tab-historial" class="tab-panel hidden space-y-5">
+      <!-- Resumen Histórico -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Turnos Registrados</span>
+          <p id="histTotalTurnos" class="text-2xl font-bold font-mono mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">OEE Promedio Histórico</span>
+          <p id="histAvgOee" class="text-2xl font-bold font-mono mt-1">--%</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">KOSU Promedio Histórico</span>
+          <p id="histAvgKosu" class="text-2xl font-bold font-mono mt-1">-- s</p>
+        </div>
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Mejor Turno (OEE)</span>
+          <p id="histBestOee" class="text-2xl font-bold font-mono mt-1 text-[#1a7f37] dark:text-[#3fb950]">--%</p>
+        </div>
+      </div>
+
+      <!-- Lista estilo Commits de GitHub -->
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between">
+          <span class="text-sm font-semibold">Historial de Turnos Guardados (Commits)</span>
+          <span class="text-xs text-[#656d76] dark:text-[#8b949e]">Almacenado localmente en tu navegador</span>
+        </div>
+        <div id="commitsList" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]">
+          <!-- Commits generados dinámicamente -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: GRÁFICAS ==================== -->
+    <section id="tab-graficas" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Gráfica 1: Piezas Buenas vs Meta -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <h3 class="text-sm font-semibold mb-1">Piezas Buenas vs Meta 100% por Horario</h3>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e] mb-4">Comparativa directa de producción real contra capacidad teórica</p>
+          <div class="relative h-72 w-full">
+            <canvas id="chartPieces"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfica 2: Tendencia de OEE -->
+        <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg p-4">
+          <h3 class="text-sm font-semibold mb-1">Tendencia de OEE (%) por Hora</h3>
+          <p class="text-xs text-[#656d76] dark:text-[#8b949e] mb-4">Línea punteada de referencia en meta Clase Mundial</p>
+          <div class="relative h-72 w-full">
+            <canvas id="chartOee"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 4: CONFIGURACIÓN ==================== -->
+    <section id="tab-configuracion" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg overflow-hidden">
+        <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d0d7de] dark:border-[#30363d] flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Configuración del Turno 10:00 - 6:30</h3>
+            <p class="text-xs text-[#656d76] dark:text-[#8b949e]">Ajusta los minutos de descanso por bloque horario o el KOSU estándar por defecto</p>
+          </div>
+          <button id="btnResetConfig" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+            Restablecer valores originales
+          </button>
+        </div>
+
+        <div class="p-4 space-y-5">
+          <div class="max-w-xs">
+            <label for="cfgDefaultKosu" class="block text-xs font-medium text-[#656d76] dark:text-[#8b949e] mb-1">KOSU Estándar por defecto (s/pieza)</label>
+            <input id="cfgDefaultKosu" type="number" step="0.01" min="0.1" value="16.54" class="w-full px-3 py-1.5 text-sm font-mono rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]" />
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-[#d0d7de] dark:border-[#30363d] text-xs text-[#656d76] dark:text-[#8b949e] uppercase">
+                  <th class="py-2 px-3">Bloque Horario</th>
+                  <th class="py-2 px-3">Duración Total (min)</th>
+                  <th class="py-2 px-3">Descanso (min)</th>
+                  <th class="py-2 px-3">Tiempo Efectivo (min)</th>
+                </tr>
+              </thead>
+              <tbody id="configTableBody" class="divide-y divide-[#d0d7de] dark:divide-[#21262d]">
+                <!-- Generado dinámicamente -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btnSaveConfig" class="px-4 py-2 text-xs font-semibold rounded-md bg-[#1f883d] hover:bg-[#1a7f37] dark:bg-[#238636] dark:hover:bg-[#2ea043] text-white transition">
+              Guardar configuración
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL DE CONFIRMACIÓN PERSONALIZADO ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="bg-white dark:bg-[#161b22] border border-[#d0d7de] dark:border-[#30363d] rounded-lg max-w-md w-full p-5 shadow-xl">
+      <h3 id="modalTitle" class="text-base font-semibold mb-2">Confirmar acción</h3>
+      <p id="modalMessage" class="text-sm text-[#656d76] dark:text-[#8b949e] mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modalCancel" class="px-3 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d]">Cancelar</button>
+        <button id="modalConfirm" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-600 hover:bg-red-700 text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICACIÓN TOAST ==================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium shadow-lg border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]">
+    <span id="toastIcon">✅</span>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN INICIAL Y ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    const DEFAULT_SHIFT_BLOCKS = [
+      { id: 1, label: '10:00 - 11:00', totalMin: 60, breakMin: 0 },
+      { id: 2, label: '11:00 - 12:00', totalMin: 60, breakMin: 0 },
+      { id: 3, label: '12:00 - 01:00', totalMin: 60, breakMin: 15 },
+      { id: 4, label: '01:00 - 02:00', totalMin: 60, breakMin: 0 },
+      { id: 5, label: '02:00 - 03:00', totalMin: 60, breakMin: 30 },
+      { id: 6, label: '03:00 - 04:00', totalMin: 60, breakMin: 0 },
+      { id: 7, label: '04:00 - 05:00', totalMin: 60, breakMin: 0 },
+      { id: 8, label: '05:00 - 06:00', totalMin: 60, breakMin: 10 },
+      { id: 9, label: '06:00 - 06:30', totalMin: 30, breakMin: 0 },
+    ];
+
+    const STORAGE_KEYS = {
+      HISTORY: 'gh_oee_kosu_history_v1',
+      CONFIG: 'gh_oee_kosu_config_v1',
+      THEME: 'gh_oee_kosu_theme_v1',
+    };
+
+    let config = loadConfig();
+    let historyCommits = loadHistory();
+    let currentEntries = config.blocks.map(() => ({ pieces: '', note: '' }));
+    let chartPiecesInstance = null;
+    let chartOeeInstance = null;
+    let modalCallback = null;
+
+    // =========================================================================
+    // 2. UTILIDADES DE PERSISTENCIA Y FORMATO
+    // =========================================================================
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error cargando configuración:', e);
+      }
+      return {
+        defaultKosu: 16.54,
+        blocks: JSON.parse(JSON.stringify(DEFAULT_SHIFT_BLOCKS)),
+      };
+    }
+
+    function saveConfigToStorage() {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+    }
+
+    function loadHistory() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error('Error cargando historial:', e);
+      }
+      return [];
+    }
+
+    function saveHistoryToStorage() {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(historyCommits));
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function generateShortHash() {
+      return Math.random().toString(16).substring(2, 9);
+    }
+
+    function getOeeLevel(oee, worldClassTarget) {
+      if (oee === null || isNaN(oee)) {
+        return {
+          label: 'Sin datos',
+          short: '--',
+          badgeClass: 'bg-[#afb8c1]/25 dark:bg-[#30363d] text-[#656d76] dark:text-[#8b949e]',
+          dotClass: 'bg-[#8b949e]',
+          graphClass: 'bg-[#ebedf0] dark:bg-[#21262d] border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]',
+        };
+      }
+      if (oee >= worldClassTarget) {
+        return {
+          label: 'Clase Mundial',
+          short: 'Clase Mundial',
+          badgeClass: 'bg-[#dafbe1] dark:bg-[#238636]/25 text-[#1a7f37] dark:text-[#3fb950] border border-[#1a7f37]/20 dark:border-[#3fb950]/30',
+          dotClass: 'bg-[#2da44e] dark:bg-[#3fb950]',
+          graphClass: 'bg-[#1a7f37] dark:bg-[#2ea043] border-[#1a7f37] dark:border-[#3fb950] text-white',
+        };
+      }
+      if (oee >= 75) {
+        return {
+          label: 'Aceptable',
+          short: 'Aceptable',
+          badgeClass: 'bg-[#ddf4ff] dark:bg-[#1f6feb]/25 text-[#0969da] dark:text-[#58a6ff] border border-[#0969da]/20 dark:border-[#58a6ff]/30',
+          dotClass: 'bg-[#0969da] dark:bg-[#58a6ff]',
+          graphClass: 'bg-[#2da44e] dark:bg-[#238636] border-[#2da44e] dark:border-[#2ea043] text-white',
+        };
+      }
+      if (oee >= 65) {
+        return {
+          label: 'Regular',
+          short: 'Regular',
+          badgeClass: 'bg-[#fff8c5] dark:bg-[#d29922]/25 text-[#9a6700] dark:text-[#e3b341] border border-[#9a6700]/20 dark:border-[#e3b341]/30',
+          dotClass: 'bg-[#d29922]',
+          graphClass: 'bg-[#d29922] dark:bg-[#9e6a03] border-[#bf8700] dark:border-[#d29922] text-white',
+        };
+      }
+      return {
+        label: 'Inaceptable',
+        short: 'Inaceptable',
+        badgeClass: 'bg-[#ffebe9] dark:bg-[#f85149]/20 text-[#cf222e] dark:text-[#f85149] border border-[#cf222e]/20 dark:border-[#f85149]/30',
+        dotClass: 'bg-[#cf222e] dark:bg-[#f85149]',
+        graphClass: 'bg-[#cf222e] dark:bg-[#da3633] border-[#a40e26] dark:border-[#f85149] text-white',
+      };
+    }
+
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      modalCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalCallback = null;
+    }
+
+    // =========================================================================
+    // 3. CÁLCULO PRINCIPAL DEL TURNO
+    // =========================================================================
+    function getParams() {
+      return {
+        fecha: document.getElementById('paramFecha').value || getTodayISO(),
+        modelo: document.getElementById('paramModelo').value.trim() || '1100',
+        kosuStd: Math.max(0.1, parseFloat(document.getElementById('paramKosuStd').value) || 16.54),
+        operadores: Math.max(1, parseInt(document.getElementById('paramOperadores').value, 10) || 1),
+        metaOee: Math.min(100, Math.max(1, parseFloat(document.getElementById('paramMetaOee').value) || 85)),
+      };
+    }
+
+    function computeShiftData() {
+      const params = getParams();
+      let totalShiftSec = 0;
+      let totalShiftMeta = 0;
+
+      // Acumulados solo sobre horas capturadas (para no distorsionar a mitad del turno)
+      let capturedHoursCount = 0;
+      let capturedSec = 0;
+      let capturedPieces = 0;
+      let capturedMeta = 0;
+
+      const rows = config.blocks.map((block, idx) => {
+        const effMin = Math.max(0, block.totalMin - block.breakMin);
+        const secMan = effMin * 60 * params.operadores;
+        const meta100 = Math.round(secMan / params.kosuStd);
+
+        totalShiftSec += secMan;
+        totalShiftMeta += meta100;
+
+        const rawPieces = currentEntries[idx]?.pieces;
+        const hasValue = rawPieces !== '' && rawPieces !== null && rawPieces !== undefined && !isNaN(parseFloat(rawPieces));
+        const pieces = hasValue ? Math.max(0, parseInt(rawPieces, 10)) : null;
+
+        let gap = null;
+        let kosuReal = null;
+        let oee = null;
+
+        if (pieces !== null) {
+          capturedHoursCount++;
+          capturedSec += secMan;
+          capturedPieces += pieces;
+          capturedMeta += meta100;
+          gap = pieces - meta100;
+          kosuReal = pieces > 0 ? secMan / pieces : null;
+          oee = secMan > 0 ? ((pieces * params.kosuStd) / secMan) * 100 : 0;
+        }
+
+        return {
+          ...block,
+          effMin,
+          secMan,
+          meta100,
+          pieces,
+          gap,
+          kosuReal,
+          oee,
+          note: currentEntries[idx]?.note || '',
+          level: getOeeLevel(oee, params.metaOee),
+        };
+      });
+
+      const accumOee = capturedSec > 0 ? ((capturedPieces * params.kosuStd) / capturedSec) * 100 : null;
+      const accumKosu = capturedPieces > 0 ? capturedSec / capturedPieces : null;
+      const accumGap = capturedHoursCount > 0 ? capturedPieces - capturedMeta : null;
+      const progressPct = totalShiftMeta > 0 ? (capturedPieces / totalShiftMeta) * 100 : 0;
+
+      return {
+        params,
+        rows,
+        totals: {
+          totalShiftSec,
+          totalShiftMeta,
+          capturedHoursCount,
+          capturedSec,
+          capturedPieces,
+          capturedMeta,
+          accumOee,
+          accumKosu,
+          accumGap,
+          progressPct,
+          level: getOeeLevel(accumOee, params.metaOee),
+        },
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE UI (TABLA, KPIs, CONTRIBUTION GRAPH)
+    // =========================================================================
+
+    function buildMobileHourCards() {
+      const host = document.getElementById('mobileHourlyCards');
+      if (!host) return;
+      host.innerHTML = config.blocks.map((block, idx) => `
+        <article class="mobile-hour-card" data-mobile-hour="${idx}">
+          <div class="mobile-hour-top mb-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-[#8b949e]">Hora ${idx + 1}</div>
+              <div class="font-semibold text-base">${block.label}</div>
+            </div>
+            <span id="mobile-badge-${idx}" class="text-[10px] px-2 py-1 rounded-full bg-[#30363d]">Sin captura</span>
+          </div>
+          <label for="mobile-pieces-${idx}" class="block text-xs text-[#8b949e] mb-2">PIEZAS BUENAS PRODUCIDAS</label>
+          <div class="mobile-hour-actions mb-3">
+            <button type="button" class="mobile-stepper" data-step="-1" data-idx="${idx}" aria-label="Restar una pieza">−</button>
+            <input id="mobile-pieces-${idx}" class="mobile-hour-input mobile-input-pieces" type="number" min="0" step="1" inputmode="numeric" placeholder="0" data-idx="${idx}" />
+            <button type="button" class="mobile-stepper" data-step="1" data-idx="${idx}" aria-label="Agregar una pieza">+</button>
+          </div>
+          <div class="mobile-hour-metrics mb-3">
+            <div class="mobile-hour-metric"><span>Meta de la hora</span><strong id="mobile-meta-${idx}">--</strong></div>
+            <div class="mobile-hour-metric"><span>Brecha</span><strong id="mobile-gap-${idx}">--</strong></div>
+            <div class="mobile-hour-metric"><span>KOSU real</span><strong id="mobile-kosu-${idx}">--</strong></div>
+            <div class="mobile-hour-metric"><span>OEE de la hora</span><strong id="mobile-oee-${idx}">--</strong></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-[#8b949e] mb-2">
+            <span>Tiempo efectivo: <b id="mobile-eff-${idx}">--</b></span>
+            <span>Seg-hombre: <b id="mobile-sec-${idx}">--</b></span>
+          </div>
+          <input type="text" id="mobile-note-${idx}" class="mobile-hour-note" placeholder="Nota / paro (opcional)" data-idx="${idx}" />
+        </article>
+      `).join('');
+
+      host.querySelectorAll('.mobile-input-pieces').forEach(input => {
+        input.addEventListener('input', e => {
+          const i = Number(e.target.dataset.idx);
+          currentEntries[i].pieces = e.target.value;
+          renderAll();
+        });
+      });
+      host.querySelectorAll('.mobile-hour-note').forEach(input => {
+        input.addEventListener('input', e => {
+          currentEntries[Number(e.target.dataset.idx)].note = e.target.value;
+        });
+      });
+      host.querySelectorAll('.mobile-stepper').forEach(button => {
+        button.addEventListener('click', () => {
+          const i = Number(button.dataset.idx);
+          const next = Math.max(0, (parseInt(currentEntries[i].pieces, 10) || 0) + Number(button.dataset.step));
+          currentEntries[i].pieces = String(next);
+          syncInputsFromState();
+          renderAll();
+          document.getElementById(`mobile-pieces-${i}`).focus();
+        });
+      });
+    }
+
+    function renderMobileHourCards({ rows, totals }) {
+      rows.forEach((row, idx) => {
+        const set = (id, value) => {
+          const el = document.getElementById(`${id}-${idx}`);
+          if (el) el.textContent = value;
+        };
+        set('mobile-meta', row.meta100.toLocaleString('es-MX'));
+        set('mobile-gap', row.gap === null ? '--' : (row.gap > 0 ? `+${row.gap}` : String(row.gap)));
+        set('mobile-kosu', row.kosuReal === null ? '--' : `${row.kosuReal.toFixed(2)} s`);
+        set('mobile-oee', row.oee === null ? '--' : `${row.oee.toFixed(1)}%`);
+        set('mobile-eff', `${row.effMin} min`);
+        set('mobile-sec', row.secMan.toLocaleString('es-MX'));
+        const badge = document.getElementById(`mobile-badge-${idx}`);
+        if (badge) {
+          badge.textContent = row.level.label;
+          badge.className = `text-[10px] px-2 py-1 rounded-full ${row.level.badgeClass}`;
+        }
+        const gap = document.getElementById(`mobile-gap-${idx}`);
+        if (gap) gap.style.color = row.gap === null ? '' : (row.gap >= 0 ? '#3fb950' : '#f85149');
+        const oee = document.getElementById(`mobile-oee-${idx}`);
+        if (oee) oee.style.color = row.oee === null ? '' : (row.oee >= getParams().metaOee ? '#3fb950' : '#e3b341');
+      });
+      let summary = document.getElementById('mobileShiftSummary');
+      if (!summary) {
+        summary = document.createElement('div');
+        summary.id = 'mobileShiftSummary';
+        summary.className = 'mobile-total-strip mb-3';
+        document.getElementById('mobileHourlyCards').prepend(summary);
+      }
+      summary.innerHTML = `
+        <div><span class="text-[10px] uppercase text-[#8b949e]">OEE acumulado</span><strong>${totals.accumOee === null ? '--' : totals.accumOee.toFixed(1) + '%'}</strong></div>
+        <div><span class="text-[10px] uppercase text-[#8b949e]">KOSU acumulado</span><strong>${totals.accumKosu === null ? '--' : totals.accumKosu.toFixed(2) + ' s'}</strong></div>
+        <div><span class="text-[10px] uppercase text-[#8b949e]">Piezas buenas</span><strong>${totals.capturedPieces.toLocaleString('es-MX')}</strong></div>
+        <div><span class="text-[10px] uppercase text-[#8b949e]">Horas capturadas</span><strong>${totals.capturedHoursCount}/${rows.length}</strong></div>
+      `;
+    }
+
+    function renderAll() {
+      const data = computeShiftData();
+      renderKPIs(data);
+      renderContributionGraph(data);
+      renderTableValues(data);
+      renderMobileHourCards(data);
+      renderHistory();
+      if (!document.getElementById('tab-graficas').classList.contains('hidden')) {
+        renderCharts(data);
+      }
+    }
+
+    function renderKPIs({ params, totals }) {
+      document.getElementById('kpiHorasCapturadas').textContent = `${totals.capturedHoursCount}/${config.blocks.length} hrs`;
+      document.getElementById('kpiPiezas').textContent = totals.capturedPieces.toLocaleString('es-MX');
+      document.getElementById('kpiMetaTotal').textContent = `/ ${totals.totalShiftMeta.toLocaleString('es-MX')} meta`;
+
+      const pctClamped = Math.min(100, Math.max(0, totals.progressPct));
+      document.getElementById('kpiAvanceBar').style.width = `${pctClamped.toFixed(1)}%`;
+      document.getElementById('kpiAvanceText').textContent = `${totals.progressPct.toFixed(1)}% de la meta total del turno`;
+
+      // OEE
+      document.getElementById('kpiOee').textContent = totals.accumOee !== null ? `${totals.accumOee.toFixed(2)}%` : '--%';
+      const oeePill = document.getElementById('kpiOeePill');
+      oeePill.textContent = totals.level.label;
+      oeePill.className = `px-2 py-0.5 text-xs font-medium rounded-full ${totals.level.badgeClass}`;
+
+      // KOSU
+      document.getElementById('kpiKosu').textContent = totals.accumKosu !== null ? totals.accumKosu.toFixed(2) : '--';
+      document.getElementById('kpiKosuRef').textContent = `Estándar: ${params.kosuStd.toFixed(2)} s/pieza`;
+
+      const kosuDiffEl = document.getElementById('kpiKosuDiff');
+      if (totals.accumKosu !== null) {
+        const diff = totals.accumKosu - params.kosuStd;
+        const sign = diff > 0 ? '+' : '';
+        kosuDiffEl.textContent = `${sign}${diff.toFixed(2)} s`;
+        kosuDiffEl.className = `text-xs font-mono font-semibold ${diff <= 0 ? 'text-[#1a7f37] dark:text-[#3fb950]' : 'text-[#cf222e] dark:text-[#f85149]'}`;
+      } else {
+        kosuDiffEl.textContent = '-- s';
+        kosuDiffEl.className = 'text-xs font-mono font-semibold text-[#656d76] dark:text-[#8b949e]';
+      }
+
+      // Estatus
+      document.getElementById('kpiStatusLabel').textContent = totals.capturedHoursCount > 0 ? totals.level.label : 'En espera';
+      document.getElementById('kpiStatusDot').className = `w-2.5 h-2.5 rounded-full ${totals.level.dotClass}`;
+      document.getElementById('kpiStatusSub').textContent = totals.capturedHoursCount > 0
+        ? `Meta Clase Mundial: ≥${params.metaOee}%`
+        : 'Ingresa piezas para evaluar';
+    }
+
+    function renderContributionGraph({ rows }) {
+      const container = document.getElementById('contributionGraph');
+      container.innerHTML = rows.map(row => `
+        <div class="rounded-md border p-2 text-center transition-all ${row.level.graphClass}" title="${row.label}: ${row.oee !== null ? row.oee.toFixed(1) + '% OEE' : 'Sin captura'}">
+          <div class="text-[10px] font-mono opacity-85 truncate">${row.label}</div>
+          <div class="text-sm font-bold font-mono mt-0.5">${row.oee !== null ? row.oee.toFixed(0) + '%' : '--'}</div>
+        </div>
+      `).join('');
+    }
+
+    function buildTableSkeleton() {
+      const tbody = document.getElementById('hourlyTableBody');
+      tbody.innerHTML = config.blocks.map((block, idx) => `
+        <tr class="hover:bg-[#f6f8fa]/70 dark:hover:bg-[#21262d]/40 transition">
+          <td class="py-2.5 px-3 font-mono font-medium whitespace-nowrap">${block.label}</td>
+          <td class="py-2.5 px-2 text-center font-mono text-xs text-[#656d76] dark:text-[#8b949e]" id="cell-break-${idx}">${block.breakMin > 0 ? block.breakMin + ' min' : '—'}</td>
+          <td class="py-2.5 px-2 text-right font-mono text-xs" id="cell-sec-${idx}">0</td>
+          <td class="py-2.5 px-2 text-right font-mono font-medium" id="cell-meta-${idx}">0</td>
+          <td class="py-2 px-3 text-center">
+            <input
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="0"
+              data-idx="${idx}"
+              class="input-pieces w-24 sm:w-28 px-2.5 py-1.5 text-center text-base font-mono font-semibold rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] focus:outline-none focus:ring-2 focus:ring-[#0969da] dark:focus:ring-[#58a6ff]"
+            />
+          </td>
+          <td class="py-2.5 px-2 text-right font-mono font-semibold" id="cell-gap-${idx}">--</td>
+          <td class="py-2.5 px-2 text-right font-mono" id="cell-kosu-${idx}">--</td>
+          <td class="py-2.5 px-2 text-right font-mono font-bold" id="cell-oee-${idx}">--</td>
+          <td class="py-2.5 px-3 text-center" id="cell-badge-${idx}">--</td>
+          <td class="py-2 px-3">
+            <input
+              type="text"
+              placeholder="Ej. Paro sensor 10m"
+              data-idx="${idx}"
+              class="input-note w-36 sm:w-44 px-2 py-1.5 text-xs rounded-md bg-transparent border border-transparent hover:border-[#d0d7de] dark:hover:border-[#30363d] focus:bg-[#f6f8fa] dark:focus:bg-[#0d1117] focus:border-[#0969da] dark:focus:border-[#58a6ff] focus:outline-none"
+            />
+          </td>
+        </tr>
+      `).join('');
+
+      // Listeners de captura en tiempo real
+      tbody.querySelectorAll('.input-pieces').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const i = parseInt(e.target.dataset.idx, 10);
+          currentEntries[i].pieces = e.target.value;
+          renderAll();
+        });
+      });
+
+      tbody.querySelectorAll('.input-note').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const i = parseInt(e.target.dataset.idx, 10);
+          currentEntries[i].note = e.target.value;
+        });
+      });
+    }
+
+    function syncInputsFromState() {
+      document.querySelectorAll('.input-pieces').forEach(input => {
+        const i = parseInt(input.dataset.idx, 10);
+        input.value = currentEntries[i]?.pieces ?? '';
+      });
+      document.querySelectorAll('.mobile-input-pieces').forEach(input => {
+        const i = parseInt(input.dataset.idx, 10);
+        input.value = currentEntries[i]?.pieces ?? '';
+      });
+      document.querySelectorAll('.mobile-hour-note').forEach(input => {
+        const i = parseInt(input.dataset.idx, 10);
+        input.value = currentEntries[i]?.note ?? '';
+      });
+      document.querySelectorAll('.input-note').forEach(input => {
+        const i = parseInt(input.dataset.idx, 10);
+        input.value = currentEntries[i]?.note ?? '';
+      });
+    }
+
+    function renderTableValues({ rows, totals }) {
+      rows.forEach((row, idx) => {
+        document.getElementById(`cell-break-${idx}`).textContent = row.breakMin > 0 ? `${row.breakMin} min` : '—';
+        document.getElementById(`cell-sec-${idx}`).textContent = row.secMan.toLocaleString('es-MX');
+        document.getElementById(`cell-meta-${idx}`).textContent = row.meta100.toLocaleString('es-MX');
+
+        const gapEl = document.getElementById(`cell-gap-${idx}`);
+        if (row.gap !== null) {
+          gapEl.textContent = row.gap > 0 ? `+${row.gap}` : `${row.gap}`;
+          gapEl.className = `py-2.5 px-2 text-right font-mono font-semibold ${row.gap >= 0 ? 'text-[#1a7f37] dark:text-[#3fb950]' : 'text-[#cf222e] dark:text-[#f85149]'}`;
+        } else {
+          gapEl.textContent = '--';
+          gapEl.className = 'py-2.5 px-2 text-right font-mono text-[#656d76] dark:text-[#8b949e]';
+        }
+
+        document.getElementById(`cell-kosu-${idx}`).textContent = row.kosuReal !== null ? `${row.kosuReal.toFixed(2)} s` : '--';
+        document.getElementById(`cell-oee-${idx}`).textContent = row.oee !== null ? `${row.oee.toFixed(1)}%` : '--';
+        document.getElementById(`cell-badge-${idx}`).innerHTML = `
+          <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${row.level.badgeClass}">
+            ${row.level.short}
+          </span>
+        `;
+      });
+
+      // Fila de Totales
+      const tfoot = document.getElementById('hourlyTableFoot');
+      const totalBreakMin = config.blocks.reduce((acc, b) => acc + b.breakMin, 0);
+      const gapText = totals.accumGap !== null ? (totals.accumGap > 0 ? `+${totals.accumGap}` : `${totals.accumGap}`) : '--';
+      const gapColor = totals.accumGap !== null ? (totals.accumGap >= 0 ? 'text-[#1a7f37] dark:text-[#3fb950]' : 'text-[#cf222e] dark:text-[#f85149]') : '';
+
+      tfoot.innerHTML = `
+        <tr>
+          <td class="py-3 px-3 font-mono">TOTAL TURNO</td>
+          <td class="py-3 px-2 text-center font-mono text-xs">${totalBreakMin} min</td>
+          <td class="py-3 px-2 text-right font-mono text-xs">${totals.totalShiftSec.toLocaleString('es-MX')}</td>
+          <td class="py-3 px-2 text-right font-mono">${totals.totalShiftMeta.toLocaleString('es-MX')}</td>
+          <td class="py-3 px-3 text-center font-mono text-base">${totals.capturedPieces.toLocaleString('es-MX')}</td>
+          <td class="py-3 px-2 text-right font-mono ${gapColor}">${gapText}</td>
+          <td class="py-3 px-2 text-right font-mono">${totals.accumKosu !== null ? totals.accumKosu.toFixed(2) + ' s' : '--'}</td>
+          <td class="py-3 px-2 text-right font-mono">${totals.accumOee !== null ? totals.accumOee.toFixed(2) + '%' : '--'}</td>
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-full ${totals.level.badgeClass}">${totals.level.short}</span>
+          </td>
+          <td class="py-3 px-3 text-xs text-[#656d76] dark:text-[#8b949e]">${totals.capturedHoursCount}/${config.blocks.length} hrs capturadas</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 5. HISTORIAL DE TURNOS (COMMITS)
+    // =========================================================================
+    function saveCurrentCommit() {
+      const data = computeShiftData();
+      if (data.totals.capturedHoursCount === 0) {
+        showToast('Captura al menos una hora antes de guardar el turno.', '⚠️');
+        return;
+      }
+
+      const commit = {
+        id: Date.now(),
+        hash: generateShortHash(),
+        timestamp: new Date().toLocaleString('es-MX'),
+        params: data.params,
+        entries: JSON.parse(JSON.stringify(currentEntries)),
+        summary: {
+          pieces: data.totals.capturedPieces,
+          oee: data.totals.accumOee,
+          kosu: data.totals.accumKosu,
+          hours: data.totals.capturedHoursCount,
+        },
+      };
+
+      historyCommits.unshift(commit);
+      saveHistoryToStorage();
+      renderHistory();
+      showToast(`Commit ${commit.hash} guardado en el historial.`, '✅');
+    }
+
+    function renderHistory() {
+      document.getElementById('commitsBadge').textContent = historyCommits.length;
+      document.getElementById('histTotalTurnos').textContent = historyCommits.length;
+
+      if (historyCommits.length === 0) {
+        document.getElementById('histAvgOee').textContent = '--%';
+        document.getElementById('histAvgKosu').textContent = '-- s';
+        document.getElementById('histBestOee').textContent = '--%';
+        document.getElementById('commitsList').innerHTML = `
+          <div class="p-8 text-center text-sm text-[#656d76] dark:text-[#8b949e]">
+            Aún no hay turnos guardados. Captura tus piezas y presiona <strong>Guardar turno (Commit)</strong>.
+          </div>
+        `;
+        return;
+      }
+
+      const validOee = historyCommits.filter(c => c.summary.oee !== null);
+      const validKosu = historyCommits.filter(c => c.summary.kosu !== null);
+      const avgOee = validOee.reduce((a, c) => a + c.summary.oee, 0) / (validOee.length || 1);
+      const avgKosu = validKosu.reduce((a, c) => a + c.summary.kosu, 0) / (validKosu.length || 1);
+      const bestOee = Math.max(...validOee.map(c => c.summary.oee));
+
+      document.getElementById('histAvgOee').textContent = `${avgOee.toFixed(2)}%`;
+      document.getElementById('histAvgKosu').textContent = `${avgKosu.toFixed(2)} s`;
+      document.getElementById('histBestOee').textContent = `${bestOee.toFixed(2)}%`;
+
+      const listEl = document.getElementById('commitsList');
+      listEl.innerHTML = historyCommits.map(c => {
+        const level = getOeeLevel(c.summary.oee, c.params.metaOee || 85);
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#f6f8fa] dark:hover:bg-[#21262d]/40 transition">
+            <div class="space-y-1">
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="font-semibold text-sm">Turno ${c.params.fecha} · Modelo ${c.params.modelo}</span>
+                <span class="px-2 py-0.5 text-xs font-medium rounded-full ${level.badgeClass}">OEE ${c.summary.oee !== null ? c.summary.oee.toFixed(2) + '%' : '--'}</span>
+                <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d] text-[#656d76] dark:text-[#8b949e]">${c.hash}</span>
+              </div>
+              <div class="text-xs text-[#656d76] dark:text-[#8b949e] font-mono flex flex-wrap gap-x-4 gap-y-1">
+                <span>Piezas: <strong>${c.summary.pieces.toLocaleString('es-MX')}</strong></span>
+                <span>KOSU Real: <strong>${c.summary.kosu !== null ? c.summary.kosu.toFixed(2) + ' s' : '--'}</strong></span>
+                <span>Horas: ${c.summary.hours}/${config.blocks.length}</span>
+                <span>Guardado: ${c.timestamp}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="loadCommitIntoEditor(${c.id})" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-[#f3f4f6] dark:hover:bg-[#30363d] transition">
+                Ver / Cargar
+              </button>
+              <button onclick="requestDeleteCommit(${c.id})" class="px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d0d7de] dark:border-[#30363d] bg-white dark:bg-[#21262d] hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 transition">
+                Eliminar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.loadCommitIntoEditor = function(commitId) {
+      const commit = historyCommits.find(c => c.id === commitId);
+      if (!commit) return;
+
+      document.getElementById('paramFecha').value = commit.params.fecha;
+      document.getElementById('paramModelo').value = commit.params.modelo;
+      document.getElementById('paramKosuStd').value = commit.params.kosuStd;
+      document.getElementById('paramOperadores').value = commit.params.operadores;
+      document.getElementById('paramMetaOee').value = commit.params.metaOee;
+
+      currentEntries = config.blocks.map((_, i) => commit.entries[i] ? { ...commit.entries[i] } : { pieces: '', note: '' });
+      syncInputsFromState();
+      renderAll();
+      switchTab('registro');
+      showToast(`Turno ${commit.params.fecha} (${commit.hash}) cargado.`, '📂');
+    };
+
+    window.requestDeleteCommit = function(commitId) {
+      openConfirmModal(
+        'Eliminar registro del historial',
+        '¿Seguro que deseas eliminar este turno guardado? Esta acción no se puede deshacer.',
+        () => {
+          historyCommits = historyCommits.filter(c => c.id !== commitId);
+          saveHistoryToStorage();
+          renderHistory();
+          showToast('Turno eliminado del historial.', '🗑️');
+        }
+      );
+    };
+
+    // =========================================================================
+    // 6. GRÁFICAS CON CHART.JS
+    // =========================================================================
+    function renderCharts(data) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#8b949e' : '#656d76';
+      const gridColor = isDark ? '#21262d' : '#eaeef2';
+
+      const labels = data.rows.map(r => r.label);
+      const realPieces = data.rows.map(r => r.pieces ?? 0);
+      const metaPieces = data.rows.map(r => r.meta100);
+      const oeeValues = data.rows.map(r => r.oee !== null ? parseFloat(r.oee.toFixed(1)) : null);
+      const targetLine = data.rows.map(() => data.params.metaOee);
+
+      // Gráfica 1: Barras Piezas vs Meta
+      const ctx1 = document.getElementById('chartPieces').getContext('2d');
+      if (chartPiecesInstance) chartPiecesInstance.destroy();
+      chartPiecesInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Piezas Buenas',
+              data: realPieces,
+              backgroundColor: isDark ? '#238636' : '#1f883d',
+              borderRadius: 4,
+            },
+            {
+              label: 'Meta 100%',
+              data: metaPieces,
+              backgroundColor: isDark ? '#30363d' : '#d0d7de',
+              borderRadius: 4,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // Gráfica 2: Línea OEE (%)
+      const ctx2 = document.getElementById('chartOee').getContext('2d');
+      if (chartOeeInstance) chartOeeInstance.destroy();
+      chartOeeInstance = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'OEE (%)',
+              data: oeeValues,
+              borderColor: isDark ? '#58a6ff' : '#0969da',
+              backgroundColor: isDark ? 'rgba(88, 166, 255, 0.15)' : 'rgba(9, 105, 218, 0.12)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: 5,
+              spanGaps: true,
+            },
+            {
+              label: `Clase Mundial (${data.params.metaOee}%)`,
+              data: targetLine,
+              borderColor: isDark ? '#3fb950' : '#1a7f37',
+              borderDash: [6, 6],
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 10 } }, grid: { display: false } },
+            y: {
+              min: 0,
+              max: 110,
+              ticks: { color: textColor, font: { family: 'JetBrains Mono', size: 11 }, callback: v => v + '%' },
+              grid: { color: gridColor }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. CONFIGURACIÓN DEL TURNO
+    // =========================================================================
+    function renderConfigTable() {
+      document.getElementById('cfgDefaultKosu').value = config.defaultKosu;
+      const tbody = document.getElementById('configTableBody');
+      tbody.innerHTML = config.blocks.map((b, idx) => `
+        <tr>
+          <td class="py-2.5 px-3 font-mono font-medium">${b.label}</td>
+          <td class="py-2.5 px-3 font-mono text-[#656d76] dark:text-[#8b949e]">${b.totalMin} min</td>
+          <td class="py-2 px-3">
+            <input type="number" min="0" max="${b.totalMin}" value="${b.breakMin}" data-cfg-idx="${idx}" class="cfg-break-input w-20 px-2 py-1 font-mono text-sm rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#d0d7de] dark:border-[#30363d]" />
+          </td>
+          <td class="py-2.5 px-3 font-mono" id="cfg-eff-${idx}">${b.totalMin - b.breakMin} min</td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.cfg-break-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.cfgIdx, 10);
+          const val = Math.min(config.blocks[idx].totalMin, Math.max(0, parseInt(e.target.value, 10) || 0));
+          document.getElementById(`cfg-eff-${idx}`).textContent = `${config.blocks[idx].totalMin - val} min`;
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. EXPORTAR CSV Y ACCIONES RÁPIDAS
+    // =========================================================================
+    function exportToCSV() {
+      const data = computeShiftData();
+      const headers = ['Horario', 'Descanso (min)', 'Segundos-Hombre', 'Meta 100%', 'Piezas Buenas', 'Brecha', 'KOSU Real (s)', 'OEE (%)', 'Nivel', 'Nota'];
+      const lines = [headers.join(',')];
+
+      data.rows.forEach(r => {
+        lines.push([
+          `"${r.label}"`,
+          r.breakMin,
+          r.secMan,
+          r.meta100,
+          r.pieces ?? '',
+          r.gap ?? '',
+          r.kosuReal !== null ? r.kosuReal.toFixed(2) : '',
+          r.oee !== null ? r.oee.toFixed(2) : '',
+          `"${r.level.label}"`,
+          `"${(r.note || '').replace(/"/g, '""')}"`
+        ].join(','));
+      });
+
+      lines.push([
+        '"TOTAL TURNO"',
+        config.blocks.reduce((a, b) => a + b.breakMin, 0),
+        data.totals.totalShiftSec,
+        data.totals.totalShiftMeta,
+        data.totals.capturedPieces,
+        data.totals.accumGap ?? '',
+        data.totals.accumKosu !== null ? data.totals.accumKosu.toFixed(2) : '',
+        data.totals.accumOee !== null ? data.totals.accumOee.toFixed(2) : '',
+        `"${data.totals.level.label}"`,
+        '""'
+      ].join(','));
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `OEE_KOSU_${data.params.fecha}_Modelo_${data.params.modelo}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV exportado correctamente.', '📥');
+    }
+
+    function loadExampleData() {
+      const example = [
+        { pieces: '195', note: '' },
+        { pieces: '204', note: '' },
+        { pieces: '142', note: 'Arranque post descanso' },
+        { pieces: '188', note: '' },
+        { pieces: '94', note: '' },
+        { pieces: '165', note: 'Ajuste sensor 12 min' },
+        { pieces: '201', note: '' },
+        { pieces: '158', note: '' },
+        { pieces: '96', note: 'Cierre de turno' },
+      ];
+      currentEntries = config.blocks.map((_, i) => example[i] || { pieces: '', note: '' });
+      syncInputsFromState();
+      renderAll();
+      showToast('Datos de ejemplo cargados.', '⚡');
+    }
+
+    // =========================================================================
+    // 9. NAVEGACIÓN DE PESTAÑAS Y TEMA
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('gh-tab-active');
+        } else {
+          btn.classList.remove('gh-tab-active');
+        }
+      });
+
+      if (tabName === 'graficas') {
+        renderCharts(computeShiftData());
+      } else if (tabName === 'configuracion') {
+        renderConfigTable();
+      }
+    }
+
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        document.getElementById('themeLabel').textContent = 'Claro';
+      } else {
+        html.classList.remove('dark');
+        document.getElementById('themeLabel').textContent = 'Oscuro';
+      }
+      localStorage.setItem(STORAGE_KEYS.THEME, theme);
+      if (!document.getElementById('tab-graficas').classList.contains('hidden')) {
+        renderCharts(computeShiftData());
+      }
+    }
+
+    // =========================================================================
+    // 10. INICIALIZACIÓN
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tema inicial
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+      applyTheme(savedTheme);
+
+      // Fecha de hoy y KOSU por defecto
+      document.getElementById('paramFecha').value = getTodayISO();
+      document.getElementById('paramKosuStd').value = config.defaultKosu;
+
+      // Construir tabla inicial y renderizar
+      buildTableSkeleton();
+      buildMobileHourCards();
+      renderAll();
+
+      // Eventos de pestañas
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Eventos de parámetros
+      ['paramFecha', 'paramModelo', 'paramKosuStd', 'paramOperadores', 'paramMetaOee'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderAll);
+      });
+
+      // Botones de cabecera
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.contains('dark');
+        applyTheme(isDark ? 'light' : 'dark');
+      });
+
+      document.getElementById('btnLoadExample').addEventListener('click', loadExampleData);
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        openConfirmModal('Limpiar captura actual', '¿Deseas borrar todas las piezas y notas capturadas en este turno?', () => {
+          currentEntries = config.blocks.map(() => ({ pieces: '', note: '' }));
+          syncInputsFromState();
+          renderAll();
+          showToast('Tabla limpiada.', '🧹');
+        });
+      });
+
+      document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+      document.getElementById('btnSaveCommit').addEventListener('click', saveCurrentCommit);
+
+      // Botones de configuración
+      document.getElementById('btnSaveConfig').addEventListener('click', () => {
+        const newKosu = Math.max(0.1, parseFloat(document.getElementById('cfgDefaultKosu').value) || 16.54);
+        config.defaultKosu = newKosu;
+        document.querySelectorAll('.cfg-break-input').forEach(inp => {
+          const idx = parseInt(inp.dataset.cfgIdx, 10);
+          config.blocks[idx].breakMin = Math.min(config.blocks[idx].totalMin, Math.max(0, parseInt(inp.value, 10) || 0));
+        });
+        saveConfigToStorage();
+        document.getElementById('paramKosuStd').value = config.defaultKosu;
+        renderAll();
+        showToast('Configuración guardada.', '⚙️');
+      });
+
+      document.getElementById('btnResetConfig').addEventListener('click', () => {
+        config = {
+          defaultKosu: 16.54,
+          blocks: JSON.parse(JSON.stringify(DEFAULT_SHIFT_BLOCKS)),
+        };
+        saveConfigToStorage();
+        document.getElementById('paramKosuStd').value = config.defaultKosu;
+        renderConfigTable();
+        buildMobileHourCards();
+        buildTableSkeleton();
+        renderAll();
+        showToast('Valores originales del turno 10:00 - 6:30 restablecidos.', '↩️');
+      });
+
+      // Modal
+      document.getElementById('modalCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        if (modalCallback) modalCallback();
+        closeConfirmModal();
+      });
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(console.error));
+    }
+  </script>
+</body>
+</html>
